@@ -29,6 +29,41 @@ describe("safeStringify", () => {
     assert.equal(s({ a: shared, b: shared }), '{"a":{"x":1},"b":{"x":1}}');
   });
 
+  it("finds cycles through toJSON() results", () => {
+    class User {
+      posts: Post[] = [];
+      toJSON() {
+        return { name: "ada", posts: [...this.posts] };
+      }
+    }
+    class Post {
+      author: User;
+      constructor(author: User) {
+        this.author = author;
+      }
+      toJSON() {
+        return { author: this.author };
+      }
+    }
+    const user = new User();
+    for (let i = 0; i < 20; i++) user.posts.push(new Post(user));
+    const out = JSON.parse(s({ user }));
+    assert.equal(out.user.posts.length, 20);
+    assert.deepEqual(out.user.posts[19], { author: "[Circular ~.user]" });
+    // The same object twice, without a cycle, is still written twice.
+    const post = new Post(new User());
+    assert.equal(s([post, post]), JSON.stringify([post, post]));
+  });
+
+  it("matches JSON.stringify for boxed values and a __proto__ key", () => {
+    const boxed = { n: new Number(5), s: new String("ab"), b: new Boolean(false), nan: new Number(NaN) };
+    assert.equal(s(boxed), JSON.stringify(boxed));
+    assert.equal(s({ i: Object(5n) }, { bigint: "number" }), '{"i":5}');
+    const data = JSON.parse('{"__proto__":{"admin":true},"b":2}');
+    assert.equal(s(data), '{"__proto__":{"admin":true},"b":2}');
+    assert.equal((toSafeJSON(data) as { admin?: unknown }).admin, undefined);
+  });
+
   it("handles BigInt as strings or bare numbers", () => {
     assert.equal(s({ id: 12345678901234567890n }), '{"id":"12345678901234567890"}');
     assert.equal(s({ id: 12345678901234567890n, list: [-1n] }, { bigint: "number" }), '{"id":12345678901234567890,"list":[-1]}');

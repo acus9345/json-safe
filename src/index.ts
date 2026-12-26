@@ -106,7 +106,10 @@ function convert(root: unknown, options: SafeStringifyOptions, bigintToken: stri
     for (const [key, val] of entries) {
       const child = /^[A-Za-z_$][\w$]*$/.test(key) ? `${path}.${key}` : `${path}[${JSON.stringify(key)}]`;
       const v = walk(val, key, child, depth + 1);
-      if (v !== OMIT) out[key] = v;
+      if (v === OMIT) continue;
+      // Assigning to `__proto__` would set the prototype instead of adding a key.
+      if (key === "__proto__") Object.defineProperty(out, key, { value: v, enumerable: true, configurable: true, writable: true });
+      else out[key] = v;
     }
     return out;
   };
@@ -175,6 +178,7 @@ function convert(root: unknown, options: SafeStringifyOptions, bigintToken: stri
       }
     }
     if (options.replacer) v = options.replacer(key, v);
+    if (typeof v === "object") v = unbox(v);
 
     switch (typeof v) {
       case "string":
@@ -199,20 +203,36 @@ function convert(root: unknown, options: SafeStringifyOptions, bigintToken: stri
     if (ancestors.includes(obj)) return circular(obj, depth);
     if (depth >= maxDepth) return Array.isArray(obj) ? "[Array]" : `[${constructorName(obj) ?? "Object"}]`;
 
-    ancestors.push(obj);
-    paths.push(path || "~");
+    // When toJSON() gave a new object, a reference back to the original is circular too.
+    const seen = value !== null && typeof value === "object" && value !== obj ? [value, obj] : [obj];
+    for (const o of seen) {
+      ancestors.push(o);
+      paths.push(path || "~");
+    }
     try {
       return container(obj, path || "~", depth);
     } catch (error) {
       // A Proxy whose traps throw, or an object that refuses inspection.
       return `[Throws: ${describeError(error)}]`;
     } finally {
-      ancestors.pop();
-      paths.pop();
+      ancestors.length -= seen.length;
+      paths.length -= seen.length;
     }
   };
 
   return walk(root, "", "", 0);
+}
+
+/** `new Number(1)` and the like become plain values, as in JSON.stringify. */
+function unbox(value: unknown): unknown {
+  try {
+    if (value instanceof Number) return Number(value);
+    if (value instanceof String) return String(value);
+    if (value instanceof Boolean || value instanceof BigInt) return value.valueOf();
+  } catch {
+    // A revoked Proxy, or a valueOf() that throws: handled like any other object.
+  }
+  return value;
 }
 
 function constructorName(obj: object): string | undefined {

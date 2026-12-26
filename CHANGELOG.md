@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented here. This project follows [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- Objects that reach each other through `toJSON()`, such as ORM models, are reported as circular. Before, two or more of them made `safeStringify` run practically forever.
+- Boxed values (`new Number(5)`, `new String("x")`, `new Boolean(false)`) and a `__proto__` key come out as in `JSON.stringify`. They used to become `{}` or `{"0":"x"}`, and the key was dropped.
+
 ## [0.1.0] - 2026-10-18
 
 ### Added
