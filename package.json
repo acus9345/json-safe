@@ -1,6 +1,6 @@
 {
   "name": "json-safe",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "JSON.stringify that never throws: handles circular references, BigInt, Map, Set, Error (with cause), typed arrays, throwing getters and more. Optional sorted keys and depth limit. Zero dependencies.",
   "keywords": [
     "json",

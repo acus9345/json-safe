@@ -2,7 +2,7 @@
 
 All notable changes to this project are documented here. This project follows [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.1.1] - 2026-12-27
 
 ### Fixed
 
@@ -17,4 +17,5 @@ All notable changes to this project are documented here. This project follows [S
 - `toSafeJSON()` returns the plain JSON data instead of a string.
 - Options: `space`, `sortKeys`, `maxDepth`, `maxStringLength`, `maxArrayLength`, `circular`, `bigint`, `errorStack`, `functions` and `replacer`.
 
+[0.1.1]: https://github.com/acus9345/json-safe/releases/tag/v0.1.1
 [0.1.0]: https://github.com/acus9345/json-safe/releases/tag/v0.1.0
